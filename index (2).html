@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TASTIA RECIPES | Discover. Cook. Experience.</title>
+<meta name="description" content="Premium international recipes with photos and cooking videos.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--k:#060504;--p:#13100c;--g:#d8bd82;--c:#f6eedc}
+*{box-sizing:border-box;margin:0}
+body{background:var(--k);color:var(--c);font:300 17px/1.7 Jost,sans-serif}
+h1,h2,h3,.logo{font-family:'Cormorant Garamond',serif;line-height:1.15;color:var(--g)}
+h1{font-size:clamp(2.6rem,7vw,5.5rem)}h2{font-size:2.3rem;margin:24px 0 14px}
+a{color:inherit;text-decoration:none}img,video,iframe{max-width:100%;display:block}
+header{position:sticky;top:0;z-index:5;background:#060504ee;border-bottom:1px solid #d8bd8244;padding:12px 4vw}
+.logo{font-size:1.7rem;letter-spacing:.08em}
+nav{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;font-size:.92rem}
+nav a:hover,nav a.on{color:var(--g)}
+main{padding:0 4vw 60px;min-height:70vh}
+.hero{min-height:78vh;margin:0 -4vw;padding:8vw 6vw;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;background-size:cover;background-position:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:28px}
+.card img,.ph{aspect-ratio:4/5;width:100%;object-fit:cover;background:var(--p);transition:transform .6s}
+.card div{overflow:hidden}.card:hover img{transform:scale(1.06)}
+button,.btn{font:inherit;background:var(--g);color:#000;border:1px solid var(--g);padding:8px 20px;cursor:pointer}
+button.alt{background:0;color:var(--g)}
+input,textarea,select{font:inherit;width:100%;background:var(--p);color:var(--c);border:1px solid #d8bd8255;padding:9px;margin:4px 0 12px}
+input[type=checkbox]{width:auto}
+.wrap{max-width:860px;margin:auto}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.cine{background:#000;border-block:28px solid #000;margin:10px 0 24px}
+.cine iframe,.cine video{width:100%;aspect-ratio:16/9;border:0}
+.thumb{width:110px}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:30}
+#intro{position:fixed;inset:0;z-index:20;overflow:hidden;background:radial-gradient(circle at 50% 110%,#27405e,#030611 65%)}
+#intro i{position:absolute;font-style:normal;opacity:0;animation:pop .8s forwards}
+#sleigh{top:12%;left:0;font-size:9vw;white-space:nowrap;animation:fly 5s linear forwards!important}
+#tree{left:38%;bottom:16%;font-size:min(25vw,38vh);animation-delay:4s!important}
+#santa{left:20%;bottom:12%;font-size:min(18vw,24vh);animation:pop .8s 5s forwards,look 1.5s 10s forwards!important}
+.gift{left:26%;bottom:13%;font-size:7vw;animation:give 2s forwards!important}
+.kid{bottom:9%;font-size:9vw;animation-delay:6s!important}
+#say{position:absolute;top:18%;inset-inline:6%;text-align:center;font-size:clamp(1.7rem,4.5vw,3.5rem);opacity:0;animation:pop 1s 11s forwards}
+#intro .row{position:absolute;bottom:12px;right:12px}
+@keyframes fly{from{opacity:1;transform:translate(-110%,8vh)}50%{transform:translate(40vw,-6vh)}to{opacity:1;transform:translate(110vw,4vh)}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes give{0%{opacity:0}15%{opacity:1}100%{opacity:1;transform:translate(var(--x),3vh)}}
+@keyframes look{from{opacity:1}to{opacity:1;transform:translate(22vw,-4vh) scale(1.5)}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="row" style="justify-content:space-between"><a class="logo" href="#home">TASTIA RECIPES</a>
+<div class="row"><button class="alt" id="xmas">Christmas</button><button class="alt" id="snd">Sound off</button></div></div><nav id="nav"></nav></header>
+<main>
+<div id="view"></div>
+<form id="contact" class="wrap hide" name="contact" data-netlify="true">
+<h2>Contact us</h2><p id="mail"></p><input type="hidden" name="form-name" value="contact">
+<input name="name" placeholder="Your name" required><input name="email" type="email" placeholder="Email" required>
+<textarea name="message" rows="6" placeholder="Message" required></textarea><button>Send message</button></form>
+</main>
+<footer class="row" style="padding:30px 4vw">Discover. Cook. Experience. <a href="#admin">Admin</a><button class="alt" id="replay">Replay Christmas intro</button></footer>
+<div id="intro" class="hide"></div><canvas id="snow"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* ===== CONFIGURATION: paste your Supabase values (anon/public key ONLY, never service_role) ===== */
+const SUPABASE_URL='YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY='YOUR_SUPABASE_ANON_KEY';
+/* ================================================================================================ */
+/* AI-made intro video (MP4 public URL). Leave empty to use the built-in animation. */
+const INTRO_VIDEO_URL='';
+const db=window.supabase&&SUPABASE_URL.startsWith('https')?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const $=s=>document.querySelector(s),V=$('#view');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let recipes=[],cats=['Breakfast','Lunch','Dinner','Desserts','Cakes','Drinks','Healthy Recipes','Christmas Recipes'],admin=false;
+let S={heroTitle:'Discover. Cook. Experience.',heroText:'Recipes from kitchens around the world.',heroImage:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=3840&q=80',about:'TASTIA RECIPES brings international cooking to your home.',email:'',christmas:true};
+const pref=localStorage.getItem.bind(localStorage);
+const xmasOn=()=>S.christmas&&pref('xmas')!=='0';
+
+async function load(){
+ if(!db)return;
+ const {data:{session}}=await db.auth.getSession();
+ admin=session?!!(await db.rpc('is_admin')).data:false;
+ const [r,c,s]=await Promise.all([db.from('recipes').select('*').order('created_at',{ascending:false}),db.from('categories').select('name').order('id'),db.from('settings').select('data').eq('id',1).maybeSingle()]);
+ const e=r.error||c.error||s.error;if(e)alert('Could not load data: '+e.message);
+ recipes=r.data||[];if(c.data)cats=c.data.map(x=>x.name);Object.assign(S,s.data?.data);
+}
+
+const cards=list=>list.length?`<div class="grid">${list.map(r=>`<a class="card" href="#r/${r.id}"><div>${r.main_image?`<img loading="lazy" src="${esc(r.main_image)}" alt="${esc(r.title)}">`:'<div class="ph"></div>'}</div><h3>${esc(r.title)}</h3><small>${esc(r.category)}, ${r.prep+r.cook} min</small></a>`).join('')}</div>`:'<p>No recipes here yet.</p>';
+const published=()=>recipes.filter(r=>r.published);
+
+function listPage(cat){
+ V.innerHTML=`<h2>${esc(cat||'All Recipes')}</h2><input id="q" type="search" placeholder="Search by title, ingredient or description"><div id="res"></div>`;
+ const run=()=>{const q=$('#q').value.toLowerCase();$('#res').innerHTML=cards(published().filter(r=>(!cat||r.category===cat)&&[r.title,r.description,r.ingredients].join(' ').toLowerCase().includes(q)))};
+ $('#q').oninput=run;run();
+}
+const vid=(label,url)=>url?`<h3>${label}</h3><div class="cine"><video controls playsinline preload="metadata" src="${esc(url)}"></video></div>`:'';
+function recipePage(id){
+ const r=recipes.find(x=>x.id===id);if(!r){V.innerHTML='<h2>Recipe not found</h2>';return}
+ const m=r.media||{},yt=(r.youtube||'').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);
+ const lines=t=>(t||'').split('\n').filter(x=>x.trim()).map(x=>`<li>${esc(x)}</li>`).join('');
+ document.title=(r.seo_title||r.title)+' | TASTIA RECIPES';$('meta[name=description]').content=r.seo_desc||r.description;
+ V.innerHTML=`<article class="wrap"><h1>${esc(r.title)}</h1><p>${esc(r.description)}</p>
+ ${r.main_image?`<img src="${esc(r.main_image)}" alt="${esc(r.title)}">`:''}
+ <p>Prep ${r.prep} min. Cook ${r.cook} min. Serves ${r.servings}. ${esc(r.difficulty)}.</p>
+ <div class="grid">${(r.images||[]).map(u=>`<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="${esc(r.title)}"></a>`).join('')}</div>
+ <h2>Ingredients</h2><ul>${lines(r.ingredients)}</ul><h2>Instructions</h2><ol>${lines(r.instructions)}</ol>
+ ${yt?`<div class="cine"><iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}" title="Recipe video" allowfullscreen></iframe></div>`:''}
+ ${vid('Cooking video',m.cooking)}${vid('Close-up',m.close)}${vid('Overhead',m.overhead)}${vid('Side angle',m.side)}${vid('Slow motion',m.slow)}${vid('The final reveal',m.final)}</article>`;
+}
+
+/* ===== ADMIN ===== */
+const ok=({error})=>{if(error)alert(error.message);return !error};
+const paths=urls=>urls.filter(u=>u&&u.includes('/public/media/')).map(u=>u.split('/public/media/')[1]);
+const drop=urls=>paths(urls).length?db.storage.from('media').remove(paths(urls)).then(ok):0;
+const allMedia=r=>[r.main_image,...(r.images||[]),...Object.values(r.media||{})];
+async function upload(file){
+ const name=crypto.randomUUID()+'.'+file.name.split('.').pop();
+ if(!ok(await db.storage.from('media').upload(name,file)))return null;
+ return db.storage.from('media').getPublicUrl(name).data.publicUrl;
+}
+const refresh=async()=>{await load();route()};
+function adminPage(){
+ if(!db){V.innerHTML='<h2>Admin</h2><p>Add your Supabase URL and anon key in the configuration section of index.html.</p>';return}
+ if(!admin){V.innerHTML='<form class="wrap" id="login"><h2>Admin login</h2><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>';
+  $('#login').onsubmit=async e=>{e.preventDefault();if(!ok(await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)))))return;await load();if(!admin){alert('This account is not an administrator.');await db.auth.signOut()}route()};return}
+ V.innerHTML=`<div class="wrap"><div class="row"><button id="new">Add recipe</button><button class="alt" id="out">Log out</button></div>
+ <h2>Recipes</h2>${recipes.map(r=>`<div class="row" data-id="${r.id}"><b style="flex:1">${esc(r.title)} ${r.published?'':'(draft)'}</b><button data-a="edit">Edit</button><button class="alt" data-a="pub">${r.published?'Unpublish':'Publish'}</button><button class="alt" data-a="del">Delete</button></div>`).join('')}
+ <h2>Categories</h2>${cats.map(c=>`<div class="row" data-c="${esc(c)}"><span style="flex:1">${esc(c)}</span><button class="alt" data-a="ren">Rename</button><button class="alt" data-a="rm">Delete</button></div>`).join('')}<button id="addc">Add category</button>
+ <h2>Homepage</h2><form id="home">${[['heroTitle','Headline'],['heroText','Introduction'],['about','About text'],['email','Contact email']].map(([k,l])=>`<label>${l}<textarea name="${k}">${esc(S[k])}</textarea></label>`).join('')}
+ <label>Hero image <input type="file" name="file" accept="image/*"></label><label><input type="checkbox" name="christmas" ${S.christmas?'checked':''}> Christmas mode for all visitors</label><br><button>Save homepage</button></form></div>`;
+ $('#new').onclick=()=>editor();
+ $('#out').onclick=async()=>{await db.auth.signOut();refresh()};
+ $('#addc').onclick=async()=>{const name=prompt('Category name')?.trim();if(name&&ok(await db.from('categories').insert({name})))refresh()};
+ V.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+  const a=b.dataset.a,row=b.parentNode,r=recipes.find(x=>x.id===row.dataset.id),c=row.dataset.c;
+  if(a==='edit')return editor(r);
+  if(a==='pub'){if(ok(await db.from('recipes').update({published:!r.published}).eq('id',r.id)))refresh()}
+  if(a==='del'&&confirm('Delete this recipe and its files?')){if(ok(await db.from('recipes').delete().eq('id',r.id))){await drop(allMedia(r));refresh()}}
+  if(a==='ren'){const name=prompt('New name',c)?.trim();if(name&&ok(await db.from('categories').update({name}).eq('name',c)))refresh()}
+  if(a==='rm'&&confirm('Delete category? It must have no recipes.')){if(ok(await db.from('categories').delete().eq('name',c)))refresh()}
+ });
+ $('#home').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),file=f.get('file'),old=S.heroImage;f.delete('file');
+  const data={...S,...Object.fromEntries(f),christmas:f.has('christmas')};
+  if(file.size){const u=await upload(file);if(!u)return;data.heroImage=u}
+  if(ok(await db.from('settings').upsert({id:1,data}))){if(data.heroImage!==old)await drop([old]);alert('Saved');refresh()}};
+}
+function editor(r={}){
+ let main=r.main_image||'',images=[...(r.images||[])],media={...(r.media||{})},added=[],removed=[],busy=0;
+ const slots={main:'Main image',images:'More images',cooking:'Cooking video',close:'Close-up shot',overhead:'Overhead shot',side:'Side angle',slow:'Slow motion',final:'Final food reveal'};
+ const field=(k,l,type='text',d='')=>`<label>${l}<input name="${k}" type="${type}" value="${esc(r[k]??d)}" ${k==='title'?'required':''} ${type==='number'?'min="0"':''}></label>`;
+ const area=(k,l)=>`<label>${l}<textarea name="${k}" rows="5">${esc(r[k])}</textarea></label>`;
+ const select=(k,l,o)=>`<label>${l}<select name="${k}">${o.map(x=>`<option ${r[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+ V.innerHTML=`<form class="wrap" id="ed"><h2>${r.id?'Edit':'Add'} recipe</h2>${field('title','Title')}${area('description','Description')}${select('category','Category',cats)}${area('ingredients','Ingredients (one per line)')}${area('instructions','Instructions (one step per line)')}${field('prep','Preparation minutes','number',0)}${field('cook','Cooking minutes','number',0)}${field('servings','Servings','number',4)}${select('difficulty','Difficulty',['Easy','Medium','Hard'])}${field('youtube','YouTube URL','url')}${field('seo_title','SEO title')}${field('seo_desc','SEO description')}
+ ${Object.entries(slots).map(([k,l])=>`<label>${l}<input type="file" data-k="${k}" accept="${k==='main'||k==='images'?'image':'video'}/*" ${k==='images'?'multiple':''}></label><div class="row" id="p-${k}"></div>`).join('')}
+ <label><input type="checkbox" name="published" ${r.published?'checked':''}> Published</label><div class="row"><button id="save">Save recipe</button><button type="button" class="alt" id="cancel">Cancel</button></div></form>`;
+ const paint=()=>Object.keys(slots).forEach(k=>{const list=k==='images'?images:[k==='main'?main:media[k]].filter(Boolean);
+  $('#p-'+k).innerHTML=list.map(u=>`<span>${k==='main'||k==='images'?`<img class="thumb" src="${esc(u)}" alt="">`:`<video class="thumb" src="${esc(u)}"></video>`}<button type="button" class="alt" data-u="${esc(u)}">Remove</button></span>`).join('');
+  $('#p-'+k).querySelectorAll('button').forEach(b=>b.onclick=()=>{const u=b.dataset.u;removed.push(u);if(k==='main')main='';else if(k==='images')images=images.filter(x=>x!==u);else delete media[k];paint()})});
+ paint();
+ V.querySelectorAll('[data-k]').forEach(i=>i.onchange=async()=>{const k=i.dataset.k;busy++;$('#save').disabled=$('#cancel').disabled=true;$('#save').textContent='Uploading…';
+  for(const f of i.files){const u=await upload(f);if(!u)continue;added.push(u);if(k==='images')images.push(u);else{const old=k==='main'?main:media[k];if(old)removed.push(old);if(k==='main')main=u;else media[k]=u}}
+  i.value='';paint();if(!--busy){$('#save').disabled=$('#cancel').disabled=false;$('#save').textContent='Save recipe'}});
+ $('#cancel').onclick=async()=>{await drop(added);route()};
+ $('#ed').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  Object.assign(d,{prep:+d.prep,cook:+d.cook,servings:+d.servings,published:'published'in d,main_image:main,images,media});
+  if(ok(await(r.id?db.from('recipes').update(d).eq('id',r.id):db.from('recipes').insert(d)))){await drop(removed);refresh()}};
+ scrollTo(0,0);
+}
+
+/* ===== ROUTER ===== */
+function route(){
+ const h=decodeURIComponent(location.hash.slice(1))||'home',[p,a]=h.split('/');
+ $('#nav').innerHTML=[['home','Home'],['recipes','All Recipes'],...cats.map(c=>['c/'+c,c]),['about','About'],['contact','Contact']].map(([u,l])=>`<a class="${u===h?'on':''}" href="#${encodeURI(u)}">${esc(l)}</a>`).join('');
+ document.title='TASTIA RECIPES | Discover. Cook. Experience.';
+ $('#contact').classList.toggle('hide',p!=='contact');$('#mail').textContent=S.email;V.innerHTML='';
+ if(p==='home')V.innerHTML=`<section class="hero" style="background-image:linear-gradient(#0002,#060504),url('${esc(encodeURI(S.heroImage))}')"><h1>${esc(S.heroTitle)}</h1><p>${esc(S.heroText)}</p><a class="btn" href="#recipes">Browse recipes</a></section><h2>Latest recipes</h2>${cards(published().slice(0,8))}`;
+ else if(p==='recipes')listPage();
+ else if(p==='c')listPage(a);
+ else if(p==='r')recipePage(a);
+ else if(p==='about')V.innerHTML=`<div class="wrap"><h2>About</h2><p>${esc(S.about)}</p></div>`;
+ else if(p==='admin')adminPage();
+ else if(p!=='contact')V.innerHTML='<h2>Page not found</h2>';
+ scrollTo(0,0);
+}
+$('#contact').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(e.target))});if(!r.ok)throw 0;e.target.reset();alert('Message sent')}catch{alert('Message could not be sent. Please try again.')}};
+
+/* ===== CHRISTMAS, SNOW, SOUND ===== */
+let sound=false,ac,timers=[];
+function jingle(){ac=ac||new AudioContext();ac.resume();
+ [659,659,659,0,659,659,659,0,659,784,523,587,659].forEach((f,i)=>{if(!f)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.3;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)})}
+const line='Merry Christmas, Everyone! Welcome to TASTIA RECIPES!';
+const speak=()=>{if(sound&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(line);u.pitch=.6;speechSynthesis.speak(u)}};
+function endIntro(){timers.forEach(clearTimeout);window.speechSynthesis?.cancel();ac?.suspend();$('#intro').classList.add('hide');$('#intro').innerHTML='';sessionStorage.setItem('seen',1)}
+function intro(){
+ endIntro();const I=$('#intro');I.classList.remove('hide');
+ if(INTRO_VIDEO_URL){I.innerHTML=`<video id="iv" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain" src="${esc(INTRO_VIDEO_URL)}"></video><div class="row"><button class="alt" id="isnd">Play sound</button><button id="skip">Skip intro</button></div>`;
+  const v=$('#iv');let on=false;v.onended=v.onerror=$('#skip').onclick=endIntro;$('#isnd').onclick=()=>{on=!on;v.muted=!on;$('#isnd').textContent=on?'Mute':'Play sound'};return}
+ I.innerHTML=`<i id="sleigh">🦌🦌🦌🛷🎅</i><i id="tree">🎄</i><i id="santa">🎅</i>${[['👧','68%','42vw',7],['👨','78%','52vw',8],['👵','88%','62vw',9]].map(([e,l,x,t])=>`<i class="kid" style="left:${l}">${e}</i><i class="gift" style="--x:${x};animation-delay:${t}s!important">🎁</i>`).join('')}<h1 id="say">“${line}”</h1><div class="row"><button class="alt" id="isnd">${sound?'Mute':'Play sound'}</button><button id="skip">Skip intro</button></div>`;
+ $('#skip').onclick=endIntro;$('#isnd').onclick=()=>{toggleSound();$('#isnd').textContent=sound?'Mute':'Play sound'};
+ if(sound)jingle();timers=[setTimeout(speak,11000),setTimeout(endIntro,17000)];
+}
+function toggleSound(){sound=!sound;$('#snd').textContent=sound?'Sound on':'Sound off';if(sound)jingle();else{ac?.suspend();window.speechSynthesis?.cancel()}}
+$('#snd').onclick=toggleSound;$('#replay').onclick=intro;
+$('#xmas').onclick=()=>{if(!S.christmas)return alert('Christmas mode is currently switched off.');localStorage.setItem('xmas',xmasOn()?'0':'1');paintXmas();if(!xmasOn())endIntro()};
+function paintXmas(){$('#xmas').textContent=xmasOn()?'Christmas on':'Christmas off'}
+const cv=$('#snow'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const flakes=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random()*2+1]);
+(function snow(){cv.width=innerWidth;cv.height=innerHeight;if(xmasOn()&&!calm){cx.fillStyle='#fffb';for(const f of flakes){f[1]=(f[1]+f[2]/2000)%1;cx.beginPath();cx.arc(f[0]*cv.width,f[1]*cv.height,f[2],0,7);cx.fill()}}requestAnimationFrame(snow)})();
+
+addEventListener('hashchange',route);
+load().catch(e=>alert(e.message)).finally(()=>{paintXmas();route();if(xmasOn()&&!calm&&!sessionStorage.getItem('seen')&&location.hash!=='#admin')intro()});
+</script>
+</body>
+</html>
